@@ -558,7 +558,7 @@ class TrglList:
                     for word in words[1:]:
                         ws = word.split("/")
                         v = int(ws[0]) - 1
-                        if len(ws) > 1:
+                        if len(ws) > 1 and ws[1]:
                             tv = int(ws[1]) - 1
                         else:
                             tv = v
@@ -588,7 +588,10 @@ class TrglList:
         # in the same order as the xyz values in vrt.
         # print(vtrg[:3])
         # print(tvtrg[:3])
-        otvrt[vtrg.flatten()] = tvrt[tvtrg.flatten()]
+        # Obj files are allowed to have no texture coordinates at all;
+        # in that case otvrt keeps its zero values.
+        if len(tvrt) > 0:
+            otvrt[vtrg.flatten()] = tvrt[tvtrg.flatten()]
         # print("otvrt")
         # print(otvrt[:5])
         tl = TrglList()
