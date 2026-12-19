@@ -746,6 +746,12 @@ def main():
             if indexed_vcps is None:
                 return ()
 
+        # gridDecimate smooths indexed_vcps in place, so measure the
+        # grid spacing before it runs
+        d0, d1 = pointSpacing(indexed_vcps)
+        print("d0, d1", d0, d1)
+        psr = d0 / d1
+
         # print("indexed_vcps shape", indexed_vcps.shape)
         vcpsd = gridDecimate(indexed_vcps, zstep, zsmooth)
         vcpsd = vcpsd.reshape(-1, 6)
@@ -754,9 +760,6 @@ def main():
         xyzpts = vcpsd[:, :3]
         uvpts = vcpsd[:, 3:5]
 
-        d0, d1 = pointSpacing(indexed_vcps)
-        print("d0, d1", d0, d1)
-        psr = d0 / d1
         deratioed_uvpts = uvpts / [1, psr]
         # use original uvpts for windowing, use de-ratioed uvpts
         # for delaunay and adaptive decimation
