@@ -110,24 +110,21 @@ def simpleDecimateTest():
 
 
 # Note that if smoothing > 0, the input xyzuv grid will be smoothed
-def gridDecimate(xyzuv, zstep, zsmoothing):
-    d0, d1 = pointSpacing(xyzuv)
-    print("d0, d1", d0, d1)
-    psr = d0 / d1
+def gridDecimate(xyzuv, zstep, zsmoothing, *, psr=None):
+    if psr is None:
+        d0, d1 = pointSpacing(xyzuv)
+        psr = d0 / d1
     dec0 = 1
     dec1 = 1
     if zstep > 0:
         dec0 = int(zstep + 0.5)
-        dec1 = int(zstep * psr + 0.5)
+        dec1 = max(1, int(zstep * psr + 0.5))
     print("dec0,dec1", dec0, dec1)
 
     if zsmoothing > 0:
-        sigmas = (zsmoothing, zsmoothing * psr)
         for i in range(3):
-            # xuzuv[:,:,i] = scipy.ndimage.gaussian_filter(xuzuv[:,:,i], sigmas, mode='nearest')
-            # The OpenCV version of Gaussian blur is faster:
             xyzuv[:, :, i] = cv2.GaussianBlur(
-                xyzuv[:, :, i], (0, 0), sigmas[0], sigmas[1], cv2.BORDER_ISOLATED
+                xyzuv[:, :, i], (0, 0), sigmaX=zsmoothing * psr, sigmaY=zsmoothing
             )
 
     return xyzuv[::dec0, ::dec1, :]
@@ -746,17 +743,17 @@ def main():
             if indexed_vcps is None:
                 return ()
 
-        # print("indexed_vcps shape", indexed_vcps.shape)
-        vcpsd = gridDecimate(indexed_vcps, zstep, zsmooth)
+        d0, d1 = pointSpacing(indexed_vcps)
+        print("d0, d1", d0, d1)
+        psr = d0 / d1
+
+        vcpsd = gridDecimate(indexed_vcps, zstep, zsmooth, psr=psr)
         vcpsd = vcpsd.reshape(-1, 6)
         # Only keep valid points (ignore invalid ppm points)
         vcpsd = vcpsd[vcpsd[:, 5] != 0]
         xyzpts = vcpsd[:, :3]
         uvpts = vcpsd[:, 3:5]
 
-        d0, d1 = pointSpacing(indexed_vcps)
-        print("d0, d1", d0, d1)
-        psr = d0 / d1
         deratioed_uvpts = uvpts / [1, psr]
         # use original uvpts for windowing, use de-ratioed uvpts
         # for delaunay and adaptive decimation
